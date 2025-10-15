@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test de Enlaces Químicos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .correct-answer {
+            background-color: #d1fae5;
+            border-left: 4px solid #10b981;
+        }
+        .incorrect-answer {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+        }
+        .selected-answer {
+            background-color: #dbeafe;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="max-w-4xl mx-auto p-4 md:p-8">
+        
+        <!-- Pantalla de Inicio y Selección de Nivel -->
+        <div id="start-screen" class="text-center bg-white p-8 rounded-2xl shadow-lg">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Test sobre Enlaces Químicos</h1>
+            <p class="text-gray-600 mb-8">Elige un nivel de dificultad para comenzar. ¡Pon a prueba tus conocimientos!</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button onclick="startQuiz('facil')" class="w-full bg-green-500 text-white font-bold py-4 px-6 rounded-lg hover:bg-green-600 transition-transform transform hover:scale-105 shadow-md">
+                    Fácil
+                    <span id="attempts-facil" class="block text-sm font-normal text-green-100 mt-1">Intentos: 0</span>
+                </button>
+                <button onclick="startQuiz('intermedio')" class="w-full bg-yellow-500 text-white font-bold py-4 px-6 rounded-lg hover:bg-yellow-600 transition-transform transform hover:scale-105 shadow-md">
+                    Intermedio
+                    <span id="attempts-intermedio" class="block text-sm font-normal text-yellow-100 mt-1">Intentos: 0</span>
+                </button>
+                <button onclick="startQuiz('dificil')" class="w-full bg-red-500 text-white font-bold py-4 px-6 rounded-lg hover:bg-red-600 transition-transform transform hover:scale-105 shadow-md">
+                    Difícil
+                    <span id="attempts-dificil" class="block text-sm font-normal text-red-100 mt-1">Intentos: 0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla del Test -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900" id="quiz-title"></h2>
+                <div class="text-lg font-semibold bg-white px-4 py-2 rounded-lg shadow">
+                    <span id="question-counter"></span> / 20
+                </div>
+            </div>
+            <div id="question-container" class="bg-white p-8 rounded-2xl shadow-lg">
+                <!-- Las preguntas se inyectarán aquí -->
+            </div>
+            <div class="mt-6 flex justify-between">
+                <button onclick="changeQuestion(-1)" id="prev-btn" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition shadow-md disabled:opacity-50" disabled>Anterior</button>
+                <button onclick="changeQuestion(1)" id="next-btn" class="bg-blue-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-600 transition shadow-md">Siguiente</button>
+                <button onclick="finishQuiz()" id="finish-btn" class="hidden bg-green-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-600 transition shadow-md">Terminar Test</button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Resultados -->
+        <div id="results-screen" class="hidden">
+            <div class="text-center bg-white p-8 rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Resultados del Test</h2>
+                <p class="text-5xl font-extrabold mb-4" id="score"></p>
+                <p class="text-gray-600 mb-6" id="score-summary"></p>
+                <div class="flex justify-center space-x-4">
+                     <button onclick="restartQuiz()" class="bg-blue-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-600 transition shadow-md">Reintentar</button>
+                    <button onclick="showStartScreen()" class="bg-gray-200 text-gray-800 font-bold py-3 px-6 rounded-lg hover:bg-gray-300 transition">Cambiar Nivel</button>
+                </div>
+            </div>
+            <div id="answers-review" class="mt-8">
+                <h3 class="text-2xl font-bold mb-4 text-center text-gray-900">Revisión de Respuestas</h3>
+                <!-- La revisión se inyectará aquí -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE PREGUNTAS ---
+        const questions = {
+            facil: [
+                { question: "¿Qué tipo de enlace se forma entre un metal y un no metal?", options: ["Iónico", "Covalente", "Metálico", "Puente de hidrógeno"], answer: 0, explanation: "El enlace iónico se forma por la transferencia de electrones desde un átomo metálico (que forma un catión) a un átomo no metálico (que forma un anión)." },
+                { question: "En un enlace covalente, los electrones se...", options: ["Transfieren", "Comparten", "Pierden", "Ganan"], answer: 1, explanation: "En el enlace covalente, dos átomos (generalmente no metales) comparten uno o más pares de electrones para alcanzar una configuración electrónica estable." },
+                { question: "¿Qué tipo de enlace mantiene unidos a los átomos en una barra de cobre?", options: ["Iónico", "Covalente", "Metálico", "Fuerzas de Van der Waals"], answer: 2, explanation: "El enlace metálico se da entre átomos de metales, formando una red de cationes inmersos en un 'mar' de electrones deslocalizados." },
+                { question: "Los compuestos iónicos, como la sal común (NaCl), disueltos en agua...", options: ["No conducen la electricidad", "Conducen la electricidad", "Se evaporan rápidamente", "Son malos disolventes"], answer: 1, explanation: "Los compuestos iónicos se disocian en iones libres en disolución, lo que permite el paso de la corriente eléctrica." },
+                { question: "¿Qué característica principal tienen los metales?", options: ["Son frágiles y quebradizos", "Tienen bajos puntos de fusión", "Son buenos conductores del calor y la electricidad", "No tienen brillo"], answer: 2, explanation: "Gracias al 'mar' de electrones deslocalizados, los metales son excelentes conductores del calor y la electricidad." },
+                { question: "El enlace en la molécula de oxígeno (O₂) es...", options: ["Iónico", "Covalente", "Metálico", "Simple"], answer: 1, explanation: "El oxígeno es un no metal. Dos átomos de oxígeno se unen compartiendo electrones para formar una molécula, por lo que su enlace es covalente." },
+                { question: "Los compuestos con enlace iónico suelen ser a temperatura ambiente...", options: ["Gases", "Líquidos", "Sólidos cristalinos", "Plasmas"], answer: 2, explanation: "Las fuertes atracciones electrostáticas entre los iones forman redes cristalinas muy ordenadas, lo que resulta en sólidos a temperatura ambiente." },
+                { question: "La unión entre dos átomos de hidrógeno (H₂) es un ejemplo de enlace...", options: ["Iónico", "Covalente", "Metálico", "Doble"], answer: 1, explanation: "El hidrógeno es un no metal y comparte su único electrón con otro átomo de hidrógeno para formar un enlace covalente simple." },
+                { question: "El 'mar de electrones' es un modelo que describe el enlace...", options: ["Iónico", "Covalente", "Metálico", "Polar"], answer: 2, explanation: "El modelo del 'mar de electrones' explica cómo los electrones de valencia están deslocalizados y se mueven libremente entre los cationes metálicos." },
+                { question: "¿Qué partículas se transfieren en un enlace iónico?", options: ["Protones", "Neutrones", "Electrones", "Núcleos"], answer: 2, explanation: "El enlace iónico implica la transferencia completa de uno o más electrones de un átomo a otro." },
+                { question: "¿Cuál de estos elementos formará un enlace covalente con el cloro (Cl)?", options: ["Sodio (Na)", "Oxígeno (O)", "Hierro (Fe)", "Calcio (Ca)"], answer: 1, explanation: "El oxígeno y el cloro son no metales, por lo que al unirse compartirán electrones formando un enlace covalente. Los demás son metales y formarían enlaces iónicos." },
+                { question: "Una característica de los compuestos covalentes moleculares es que...", options: ["Tienen altos puntos de fusión y ebullición", "Suelen ser solubles en agua", "Generalmente tienen bajos puntos de fusión", "Son siempre sólidos"], answer: 2, explanation: "Las fuerzas entre moléculas covalentes (intermoleculares) son débiles, por lo que se necesita poca energía para separarlas. Esto resulta en bajos puntos de fusión y ebullición." },
+                { question: "¿Qué tipo de átomos forman un enlace metálico?", options: ["Metal y no metal", "Dos no metales", "Solo átomos de metales", "Gases nobles"], answer: 2, explanation: "El enlace metálico es característico de los elementos metálicos, donde los átomos se organizan en una estructura compacta." },
+                { question: "La sal de mesa (NaCl) es un compuesto...", options: ["Iónico", "Covalente", "Metálico", "Molecular"], answer: 0, explanation: "El Sodio (Na) es un metal y el Cloro (Cl) es un no metal. Su unión es iónica." },
+                { question: "La capacidad de los metales de deformarse sin romperse se llama...", options: ["Dureza", "Fragilidad", "Ductilidad y Maleabilidad", "Conductividad"], answer: 2, explanation: "La ductilidad (hacer hilos) y maleabilidad (hacer láminas) son propiedades metálicas debidas a que las capas de átomos pueden deslizarse unas sobre otras sin romper el enlace." },
+                { question: "¿Qué le ocurre a un átomo de sodio cuando forma un enlace iónico con el cloro?", options: ["Gana un electrón", "Pierde un electrón", "Comparte un electrón", "No cambia"], answer: 1, explanation: "El sodio (metal alcalino) tiende a perder su único electrón de valencia para convertirse en el catión Na⁺." },
+                { question: "Las moléculas de agua (H₂O) están unidas por enlaces...", options: ["Iónicos", "Covalentes", "Metálicos", "Magnéticos"], answer: 1, explanation: "Dentro de cada molécula de agua, el oxígeno y los hidrógenos (todos no metales) están unidos por enlaces covalentes." },
+                { question: "¿Qué tipo de enlace predomina en los compuestos orgánicos?", options: ["Iónico", "Covalente", "Metálico", "Nuclear"], answer: 1, explanation: "La química orgánica se basa en el carbono, que forma enlaces covalentes estables con otros átomos de carbono y otros elementos como H, O, N." },
+                { question: "Los compuestos iónicos son generalmente...", options: ["Blandos", "Duros y frágiles", "Gaseosos", "Líquidos"], answer: 1, explanation: "La estructura cristalina rígida de los compuestos iónicos los hace duros, pero un golpe puede desplazar las capas de iones, provocando repulsiones que fracturan el cristal (fragilidad)." },
+                { question: "¿Para qué sirve el enlace químico?", options: ["Para separar átomos", "Para unir átomos y formar compuestos", "Para crear nuevos elementos", "Para cambiar el número de protones"], answer: 1, explanation: "Los enlaces químicos son las fuerzas que mantienen unidos a los átomos, iones o moléculas para formar compuestos químicos más estables." }
+            ],
+            intermedio: [
+                { question: "¿Cuál de las siguientes sustancias es un ejemplo de red covalente?", options: ["Agua (H₂O)", "Diamante (C)", "Cloruro de Sodio (NaCl)", "Hierro (Fe)"], answer: 1, explanation: "El diamante está formado por átomos de carbono unidos por enlaces covalentes en una estructura tridimensional gigante, lo que le confiere una dureza y punto de fusión extremadamente altos." },
+                { question: "Un enlace covalente es polar cuando...", options: ["Los átomos tienen la misma electronegatividad", "Se comparten los electrones de forma desigual", "Se transfieren electrones", "Se forma entre dos metales"], answer: 1, explanation: "Cuando hay una diferencia de electronegatividad entre los dos átomos, los electrones compartidos son atraídos con más fuerza por el átomo más electronegativo, creando un dipolo." },
+                { question: "¿Por qué los metales son dúctiles y maleables?", options: ["Por la fuerte atracción entre iones opuestos", "Porque los átomos no están unidos", "Porque las capas de cationes pueden deslizarse sobre el mar de electrones", "Porque tienen baja densidad"], answer: 2, explanation: "El enlace metálico no es direccional. Las capas de iones metálicos pueden deslizarse unas sobre otras sin romper la estructura, gracias a la movilidad del 'mar' de electrones." },
+                { question: "El punto de fusión del óxido de magnesio (MgO) es mucho más alto que el del fluoruro de sodio (NaF) porque...", options: ["El Mg es más grande que el Na", "Las cargas de los iones en MgO (+2, -2) son mayores", "El MgO es una molécula", "El F es muy electronegativo"], answer: 1, explanation: "La fuerza de atracción electrostática en una red iónica es mayor cuanto mayores son las cargas de los iones (Ley de Coulomb). MgO tiene iones Mg²⁺ y O²⁻, mientras que NaF tiene Na⁺ y F⁻." },
+                { question: "¿Qué tipo de sólido formará el dióxido de carbono (CO₂) a bajas temperaturas?", options: ["Sólido iónico", "Sólido metálico", "Red covalente", "Sólido molecular"], answer: 3, explanation: "El CO₂ es una molécula covalente. A bajas temperaturas, estas moléculas se empaquetan para formar un sólido molecular, unidas por fuerzas intermoleculares débiles (fuerzas de dispersión de London)." },
+                { question: "Un compuesto tiene un punto de fusión bajo, es blando y no conduce la electricidad en ningún estado. Probablemente es un...", options: ["Compuesto iónico", "Metal", "Compuesto molecular covalente", "Red covalente"], answer: 2, explanation: "Estas propiedades (bajos puntos de fusión/ebullición, no conductores) son características de los compuestos formados por moléculas discretas unidas por fuerzas intermoleculares débiles." },
+                { question: "El enlace en la molécula de nitrógeno (N₂) es un...", options: ["Enlace simple", "Enlace doble", "Enlace triple", "Enlace iónico"], answer: 2, explanation: "Cada átomo de nitrógeno necesita compartir tres electrones para completar su octeto. Por ello, forman un enlace covalente triple, uno de los enlaces más fuertes que existen." },
+                { question: "¿Por qué el grafito conduce la electricidad y el diamante no?", options: ["El grafito es iónico", "El diamante tiene impurezas", "El grafito tiene electrones deslocalizados en sus capas", "El diamante es más denso"], answer: 2, explanation: "En el grafito, cada carbono se une a otros tres, dejando un electrón por átomo deslocalizado en el plano de las capas. Estos electrones móviles permiten la conducción eléctrica." },
+                { question: "Un enlace sigma (σ) se forma por el solapamiento...", options: ["Lateral de orbitales p", "Frontal de orbitales atómicos", "De orbitales s y p únicamente", "En tres puntos diferentes"], answer: 1, explanation: "El enlace sigma es el primer enlace que se forma entre dos átomos y resulta del solapamiento directo o frontal de orbitales atómicos a lo largo del eje internuclear." },
+                { question: "Un enlace iónico es más probable que se forme entre elementos con...", options: ["Similar electronegatividad", "Baja energía de ionización y alta afinidad electrónica", "Alta energía de ionización y baja afinidad electrónica", "Electronegatividades intermedias"], answer: 1, explanation: "Se necesita un elemento que pierda electrones fácilmente (baja energía de ionización, como un metal) y otro que los gane fácilmente (alta afinidad electrónica, como un no metal)." },
+                { question: "¿Qué afirmación sobre las redes covalentes es FALSA?", options: ["Tienen puntos de fusión muy elevados", "Son muy duras", "Son buenos conductores de la electricidad", "El cuarzo (SiO₂) es un ejemplo"], answer: 2, explanation: "Generalmente, las redes covalentes (como el diamante o el cuarzo) no conducen la electricidad porque todos sus electrones de valencia están fijos en enlaces covalentes localizados." },
+                { question: "La geometría de la molécula de metano (CH₄) es...", options: ["Lineal", "Plana trigonal", "Tetraédrica", "Angular"], answer: 2, explanation: "Según la teoría VSEPR, los cuatro pares de electrones enlazantes alrededor del carbono central se repelen al máximo adoptando una disposición tetraédrica, con ángulos de 109.5°." },
+                { question: "El enlace de hidrógeno es un tipo especial de...", options: ["Enlace covalente", "Enlace iónico", "Interacción intermolecular dipolo-dipolo", "Enlace metálico"], answer: 2, explanation: "Es una interacción dipolo-dipolo particularmente fuerte que ocurre cuando el hidrógeno está unido a un átomo muy electronegativo como N, O o F." },
+                { question: "Si la diferencia de electronegatividad entre dos átomos es muy pequeña (ej. 0.2), el enlace será...", options: ["Iónico", "Covalente polar", "Covalente no polar", "Metálico"], answer: 2, explanation: "Una diferencia de electronegatividad cercana a cero implica que los electrones se comparten de forma casi perfecta, resultando en un enlace covalente no polar o apolar." },
+                { question: "¿Cuál de estas sustancias sublima a presión atmosférica?", options: ["H₂O", "NaCl", "CO₂ (hielo seco)", "Fe"], answer: 2, explanation: "El dióxido de carbono es un sólido molecular que a presión atmosférica pasa directamente de estado sólido a gaseoso (sublimación) porque sus fuerzas intermoleculares son muy débiles." },
+                { question: "Un enlace pi (π) se forma por el solapamiento...", options: ["Frontal de orbitales s", "Lateral de orbitales p", "Frontal de orbitales p", "Entre un orbital s y uno p"], answer: 1, explanation: "Los enlaces Pi se forman después del enlace sigma y consisten en el solapamiento lateral de orbitales p, por encima y por debajo del eje internuclear." },
+                { question: "¿Cuál de los siguientes líquidos tendrá el punto de ebullición más alto?", options: ["CH₄ (Metano)", "H₂O (Agua)", "H₂S (Sulfuro de hidrógeno)", "CO₂ (Dióxido de carbono)"], answer: 1, explanation: "El agua tiene un punto de ebullición excepcionalmente alto para su masa molecular debido a la presencia de fuertes puentes de hidrógeno entre sus moléculas." },
+                { question: "Las aleaciones son ejemplos de materiales con enlace...", options: ["Iónico", "Covalente", "Metálico", "Molecular"], answer: 2, explanation: "Una aleación es una mezcla de metales (o un metal con otro elemento) que conserva las características del enlace metálico, como la conductividad y la maleabilidad." },
+                { question: "La molécula de BF₃ es apolar a pesar de tener enlaces polares. ¿Por qué?", options: ["Es una molécula pequeña", "Su geometría plana trigonal cancela los momentos dipolares", "El Boro no es electronegativo", "El Flúor no es electronegativo"], answer: 1, explanation: "La molécula tiene una geometría simétrica (plana trigonal). Los tres dipolos de los enlaces B-F, de igual magnitud, apuntan hacia los vértices de un triángulo y su suma vectorial es cero." },
+                { question: "¿Qué es el 'carácter iónico parcial' de un enlace covalente?", options: ["Que el enlace puede romperse", "Que los electrones se comparten de forma desigual, creando polos", "Que a veces es iónico y a veces covalente", "Que no tiene electrones"], answer: 1, explanation: "En un enlace covalente polar, la distribución desigual de la carga electrónica le confiere un cierto 'carácter iónico', que es mayor cuanto más grande es la diferencia de electronegatividad." }
+            ],
+            dificil: [
+                { question: "Una sustancia es dura, de alto punto de fusión, no conduce la electricidad en estado sólido pero sí fundida. Se trata de:", options: ["Un metal", "Un sólido iónico", "Un sólido molecular", "Una red covalente"], answer: 1, explanation: "Estas son las propiedades características de un compuesto iónico. La red cristalina es dura y estable (alto punto de fusión). Los iones están fijos en el sólido, pero se mueven libremente en estado líquido (fundido), permitiendo la conductividad." },
+                { question: "Compara el SiC (carburo de silicio) y el C (diamante). ¿Qué afirmación es más correcta?", options: ["Ambos son redes covalentes, pero el SiC es menos duro debido a la mayor longitud y menor energía del enlace Si-C", "El SiC es iónico y el diamante es covalente", "Ambos son igual de duros", "El SiC es una red molecular"], answer: 0, explanation: "Ambos son redes covalentes con estructura similar. Sin embargo, el enlace C-C es más corto y fuerte que el enlace Si-C, lo que hace al diamante más duro y con un punto de fusión más alto que el SiC." },
+                { question: "¿Qué factor explica mejor por qué el punto de ebullición del I₂ es mayor que el del F₂?", options: ["El F₂ tiene enlaces más fuertes", "El I₂ tiene más electrones y, por tanto, fuerzas de dispersión de London más intensas", "El I₂ puede formar puentes de hidrógeno", "El F₂ es más reactivo"], answer: 1, explanation: "Ambas son moléculas apolares, por lo que sus únicas fuerzas intermoleculares son las de dispersión. Estas fuerzas aumentan con el número de electrones (y el tamaño de la nube electrónica), por lo que son mucho más fuertes en el I₂." },
+                { question: "La teoría de bandas se utiliza para explicar la conductividad en...", options: ["Compuestos iónicos", "Sólidos moleculares", "Sólidos metálicos y redes covalentes", "Gases"], answer: 2, explanation: "La teoría de bandas explica cómo los orbitales atómicos se combinan en sólidos para formar bandas de energía. En los metales, la banda de valencia y la de conducción se solapan, permitiendo el flujo de electrones. En aislantes (como el diamante) están muy separadas." },
+                { question: "El orden de enlace para la molécula de O₂ es 2. Para el ion peróxido (O₂²⁻), el orden de enlace es:", options: ["1", "1.5", "2.5", "3"], answer: 0, explanation: "Según la Teoría de Orbitales Moleculares, el ion O₂²⁻ tiene dos electrones más que el O₂. Estos dos electrones adicionales ocupan orbitales antienlazantes, lo que debilita el enlace. El orden de enlace se reduce de 2 a 1 (un enlace simple)." },
+                { question: "El Sn (estaño) existe en dos formas alotrópicas: estaño gris (estructura de diamante, red covalente) y estaño blanco (metálico). ¿Qué propiedad esperarías que fuera diferente?", options: ["La masa atómica", "El número de protones", "La conductividad eléctrica", "El color del núcleo"], answer: 2, explanation: "El estaño blanco, con enlace metálico, será un buen conductor de la electricidad. El estaño gris, con una estructura de red covalente similar al diamante, será un semiconductor o aislante." },
+                { question: "El momento dipolar de la molécula de H₂S es distinto de cero, mientras que el de CO₂ es cero. Esto implica que:", options: ["La molécula de H₂S es lineal y la de CO₂ es angular", "Los enlaces en CO₂ no son polares", "La molécula de H₂S tiene una geometría angular", "El azufre es menos electronegativo que el oxígeno"], answer: 2, explanation: "Aunque ambas moléculas tienen un átomo central y dos átomos periféricos, el momento dipolar neto no nulo del H₂S indica una geometría asimétrica (angular), mientras que el momento dipolar nulo del CO₂ indica una geometría simétrica (lineal)." },
+                { question: "La energía reticular es la energía liberada al formar un mol de un compuesto iónico a partir de sus iones gaseosos. ¿Qué compuesto tendrá mayor energía reticular?", options: ["LiF", "CsI", "MgO", "KBr"], answer: 2, explanation: "La energía reticular aumenta con la carga de los iones y disminuye con su tamaño. El MgO tiene las mayores cargas (Mg²⁺, O²⁻) de todos los compuestos listados, lo que resulta en una atracción electrostática mucho más fuerte y, por tanto, una mayor energía reticular." },
+                { question: "El concepto de 'resonancia' se utiliza cuando...", options: ["Una molécula vibra a una frecuencia específica", "No se puede describir la estructura de una molécula con una única estructura de Lewis", "Dos moléculas tienen la misma fórmula pero diferente estructura", "Un enlace cambia de iónico a covalente"], answer: 1, explanation: "La resonancia describe la deslocalización de electrones en ciertas moléculas donde dos o más estructuras de Lewis equivalentes son necesarias para representar la molécula real, que es un híbrido de todas ellas (ej. benceno, ion carbonato)." },
+                { question: "El amoníaco (NH₃) tiene un punto de ebullición de -33 °C, mientras que la fosfina (PH₃) tiene -88 °C, a pesar de que la fosfina es más pesada. ¿Por qué?", options: ["El enlace N-H es más corto que el P-H", "El NH₃ puede formar puentes de hidrógeno, el PH₃ no", "La fosfina es apolar", "El amoníaco es iónico"], answer: 1, explanation: "El nitrógeno es muy electronegativo, lo que permite a las moléculas de amoníaco formar fuertes puentes de hidrógeno entre ellas. El fósforo no es lo suficientemente electronegativo para esto, por lo que en la fosfina dominan las interacciones dipolo-dipolo, más débiles." },
+                { question: "Según la Teoría de Orbitales Moleculares, ¿qué especie es paramagnética?", options: ["N₂", "O₂", "F₂", "H₂"], answer: 1, explanation: "Una especie es paramagnética si tiene electrones desapareados. La teoría de OM predice correctamente que la molécula de O₂ tiene dos electrones desapareados en sus orbitales π* antienlazantes, lo que la hace paramagnética." },
+                { question: "El fulereno C₆₀ es un alótropo del carbono. ¿Qué tipo de sólido forma?", options: ["Iónico", "Metálico", "Red covalente", "Molecular"], answer: 3, explanation: "El C₆₀ forma una estructura molecular discreta (una 'pelota de fútbol'). En estado sólido, estas moléculas de C₆₀ se empaquetan y se mantienen unidas por débiles fuerzas de Van der Waals, formando un sólido molecular." },
+                { question: "La hibridación del átomo de carbono en el etino (acetileno, C₂H₂) es:", options: ["sp", "sp²", "sp³", "No tiene hibridación"], answer: 0, explanation: "En el etino, cada átomo de carbono forma un enlace triple con el otro carbono y un enlace simple con un hidrógeno. Para formar dos enlaces sigma y dos enlaces pi, el carbono adopta una hibridación sp, resultando en una geometría lineal." },
+                { question: "El enlace en el fluoruro de berilio (BeF₂) es polar, pero la molécula es apolar. Esto se debe a que:", options: ["El Berilio es un metal", "La molécula tiene una geometría lineal y simétrica", "El flúor atrae los electrones con poca fuerza", "La molécula es muy pequeña"], answer: 1, explanation: "La molécula BeF₂ es lineal (F-Be-F). Los dos momentos dipolares de los enlaces Be-F son de igual magnitud pero de sentido opuesto, por lo que se anulan mutuamente, resultando en un momento dipolar neto de cero." },
+                { question: "Ordene los siguientes haluros de hidrógeno de menor a mayor punto de ebullición: HCl, HF, HBr, HI", options: ["HCl < HBr < HI < HF", "HF < HCl < HBr < HI", "HCl < HF < HBr < HI", "HI < HBr < HCl < HF"], answer: 0, explanation: "El HF tiene el punto de ebullición más alto debido a los fuertes puentes de hidrógeno. Para los demás (HCl, HBr, HI), el punto de ebullición aumenta con la masa molecular debido al incremento en las fuerzas de dispersión de London. Por tanto: HCl < HBr < HI < HF." },
+                { question: "En un semiconductor intrínseco como el silicio, la brecha de energía (band gap) entre la banda de valencia y la de conducción es...", options: ["Inexistente, se solapan", "Muy grande (> 3 eV), por lo que es un aislante", "Pequeña (~1 eV), permitiendo la promoción de electrones por energía térmica", "Variable con la presión"], answer: 2, explanation: "Los semiconductores tienen una brecha de energía pequeña que permite que algunos electrones salten de la banda de valencia a la de conducción al recibir energía (térmica o lumínica), lo que permite una conductividad limitada." },
+                { question: "La longitud del enlace C-C en el benceno (C₆H₆) es intermedia entre la de un enlace simple y uno doble. ¿Por qué?", options: ["Por la hibridación sp³ de los carbonos", "Por la tensión del anillo", "Por la deslocalización de los electrones π en el anillo (resonancia)", "Porque es un compuesto iónico"], answer: 2, explanation: "El benceno es un híbrido de resonancia. Los seis electrones π no están localizados en dobles enlaces fijos, sino que están deslocalizados por todo el anillo. Esto resulta en seis enlaces C-C idénticos, con una longitud y fuerza intermedias." },
+                { question: "Un compuesto que es un líquido a temperatura ambiente y no se mezcla con el agua probablemente está formado por moléculas...", options: ["Iónicas", "Polares con puentes de hidrógeno", "Apolares o débilmente polares", "Metálicas"], answer: 2, explanation: " 'Lo semejante disuelve a lo semejante'. El agua es un disolvente muy polar. Una sustancia que no se disuelve en ella es probablemente apolar o muy poco polar. El estado líquido a T. ambiente sugiere que es molecular con fuerzas intermoleculares moderadas/débiles." },
+                { question: "El catión litio (Li⁺) es más pequeño que el átomo de litio (Li) porque...", options: ["Tiene menos neutrones", "Pierde un nivel de energía completo y hay mayor atracción nuclear sobre los electrones restantes", "Gana un protón", "El núcleo se encoge"], answer: 1, explanation: "Al perder su único electrón de valencia (del nivel n=2), el ion Li⁺ solo tiene electrones en el nivel n=1. Además, los 3 protones del núcleo ahora atraen con más fuerza a solo 2 electrones, contrayendo más la nube electrónica." },
+                { question: "La estructura del hielo común es menos densa que la del agua líquida debido a...", options: ["Que las moléculas se mueven más rápido", "La formación de una red cristalina ordenada por puentes de hidrógeno que deja muchos huecos", "La naturaleza iónica del hielo", "La evaporación de parte del agua"], answer: 1, explanation: "En el hielo, cada molécula de agua forma cuatro puentes de hidrógeno con sus vecinas en una disposición tetraédrica, creando una estructura abierta y hexagonal. En el agua líquida, esta estructura se colapsa parcialmente, permitiendo un mayor empaquetamiento." }
+            ]
+        };
+
+        // --- LÓGICA DEL TEST ---
+        let currentQuiz = null;
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let attemptCounters = {
+            facil: 0,
+            intermedio: 0,
+            dificil: 0
+        };
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const questionContainer = document.getElementById('question-container');
+        const quizTitle = document.getElementById('quiz-title');
+        const questionCounter = document.getElementById('question-counter');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const finishBtn = document.getElementById('finish-btn');
+        
+        // Cargar intentos guardados al iniciar
+        function loadAttempts() {
+            const savedAttempts = JSON.parse(localStorage.getItem('quizAttempts'));
+            if (savedAttempts) {
+                attemptCounters = savedAttempts;
+            }
+            updateAttemptCountersUI();
+        }
+        
+        function saveAttempts() {
+            localStorage.setItem('quizAttempts', JSON.stringify(attemptCounters));
+        }
+
+        function updateAttemptCountersUI() {
+            document.getElementById('attempts-facil').textContent = `Intentos: ${attemptCounters.facil}`;
+            document.getElementById('attempts-intermedio').textContent = `Intentos: ${attemptCounters.intermedio}`;
+            document.getElementById('attempts-dificil').textContent = `Intentos: ${attemptCounters.dificil}`;
+        }
+
+        function startQuiz(level) {
+            currentQuiz = level;
+            currentQuestionIndex = 0;
+            userAnswers = new Array(questions[currentQuiz].length).fill(null);
+            
+            quizTitle.textContent = `Nivel: ${level.charAt(0).toUpperCase() + level.slice(1)}`;
+
+            startScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            const questionData = questions[currentQuiz][currentQuestionIndex];
+            questionContainer.innerHTML = `
+                <p class="text-xl font-semibold mb-6">${currentQuestionIndex + 1}. ${questionData.question}</p>
+                <div class="space-y-3">
+                    ${questionData.options.map((option, index) => `
+                        <div onclick="selectAnswer(${index})" id="option-${index}" class="option-item border-2 border-gray-200 p-4 rounded-lg cursor-pointer hover:bg-gray-100 hover:border-blue-400 transition">
+                            ${option}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            questionCounter.textContent = currentQuestionIndex + 1;
+            updateNavigation();
+
+            // Resaltar respuesta seleccionada si existe
+            if(userAnswers[currentQuestionIndex] !== null) {
+                document.getElementById(`option-${userAnswers[currentQuestionIndex]}`).classList.add('selected-answer', 'border-blue-500');
+            }
+        }
+
+        function selectAnswer(index) {
+            userAnswers[currentQuestionIndex] = index;
+            // Primero, quitar el resaltado de todas las opciones
+            document.querySelectorAll('.option-item').forEach(item => {
+                item.classList.remove('selected-answer', 'border-blue-500');
+            });
+            // Luego, añadir el resaltado a la seleccionada
+            document.getElementById(`option-${index}`).classList.add('selected-answer', 'border-blue-500');
+        }
+
+        function updateNavigation() {
+            prevBtn.disabled = currentQuestionIndex === 0;
+            if (currentQuestionIndex === questions[currentQuiz].length - 1) {
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
+            }
+        }
+
+        function changeQuestion(direction) {
+            const newIndex = currentQuestionIndex + direction;
+            if (newIndex >= 0 && newIndex < questions[currentQuiz].length) {
+                currentQuestionIndex = newIndex;
+                displayQuestion();
+            }
+        }
+
+        function finishQuiz() {
+            let score = 0;
+            questions[currentQuiz].forEach((q, index) => {
+                if (userAnswers[index] === q.answer) {
+                    score++;
+                }
+            });
+
+            // Actualizar contador de intentos
+            attemptCounters[currentQuiz]++;
+            saveAttempts();
+            updateAttemptCountersUI();
+
+            const finalScore = (score / questions[currentQuiz].length * 10).toFixed(1);
+
+            document.getElementById('score').textContent = finalScore;
+            document.getElementById('score-summary').textContent = `Acertaste ${score} de ${questions[currentQuiz].length} preguntas.`;
+
+            displayReview();
+            
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function displayReview() {
+            const reviewContainer = document.getElementById('answers-review');
+            reviewContainer.innerHTML = '';
+            questions[currentQuiz].forEach((q, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === q.answer;
+                const resultClass = isCorrect ? 'correct-answer' : 'incorrect-answer';
+
+                let reviewHTML = `
+                    <div class="bg-white p-6 rounded-lg shadow-md mb-4 ${resultClass}">
+                        <p class="text-lg font-semibold mb-3">${index + 1}. ${q.question}</p>
+                        <p class="mb-1 text-sm font-medium">Tu respuesta: <span class="font-normal">${userAnswer !== null ? q.options[userAnswer] : 'No respondida'}</span></p>
+                        <p class="mb-3 text-sm font-medium">Respuesta correcta: <span class="font-bold">${q.options[q.answer]}</span></p>
+                `;
+                
+                if (!isCorrect) {
+                    reviewHTML += `<p class="text-sm text-gray-700 bg-gray-100 p-3 rounded-md"><strong class="font-semibold">Explicación:</strong> ${q.explanation}</p>`;
+                }
+
+                reviewHTML += `</div>`;
+                reviewContainer.innerHTML += reviewHTML;
+            });
+        }
+        
+        function restartQuiz() {
+            startQuiz(currentQuiz);
+        }
+
+        function showStartScreen() {
+            resultsScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            updateAttemptCountersUI();
+        }
+
+        // Cargar los intentos al cargar la página
+        window.onload = loadAttempts;
+
+    </script>
+</body>
+</html>
